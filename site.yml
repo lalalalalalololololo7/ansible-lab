@@ -1,0 +1,33 @@
+---
+- name: Deploy customizable Nginx site
+  hosts: webservers
+  become: true
+  vars:
+    app_name: newsite
+    root_dir: /var/www/newsite
+    nginx_port: 9090
+  tasks:
+    - name: Ensure site directory exists
+      ansible.builtin.file:
+        path: "{{ root_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Render HTML page
+      ansible.builtin.template:
+        src: templates/index.html.j2
+        dest: "{{ root_dir }}/index.html"
+        mode: "0644"
+
+    - name: Render Nginx site config
+      ansible.builtin.template:
+        src: templates/nginx-site.conf.j2
+        dest: /etc/nginx/conf.d/{{ app_name }}.conf
+        mode: "0644"
+      notify: Reload Nginx
+
+  handlers:
+    - name: Reload Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
